@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#06111d">
+  <title>NeonTalk Social</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="icon-defs" aria-hidden="true" focusable="false">
+    <symbol id="icon-search" viewBox="0 0 24 24">
+      <path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13Zm0 0l8.5 8.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="icon-send" viewBox="0 0 24 24">
+      <path d="M3 11.5L20 4l-5.2 16l-2.7-6l-6.1-2.5Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="icon-volume" viewBox="0 0 24 24">
+      <path d="M5 14h3.6L14 18V6L8.6 10H5v4Zm12.5-5a5 5 0 0 1 0 6m2.5-8.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="icon-volume-off" viewBox="0 0 24 24">
+      <path d="M5 14h3.6L14 18V6L8.6 10H5v4Zm10.5-4.5 4 4m0-4-4 4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="icon-exit" viewBox="0 0 24 24">
+      <path d="M13 5h-6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6m-1-7h8m0 0-3-3m3 3-3 3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14m-7-7h14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24">
+      <path d="M4.5 6.5h15a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm0 11 4.5-4.5 3.5 3.5 3-3 4 4M8.5 10.3a1.1 1.1 0 1 0 0 .1Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="icon-emoji" viewBox="0 0 24 24">
+      <path d="M12 20a8 8 0 1 0 0-16a8 8 0 0 0 0 16Zm-3-6s1.3 1.7 3 1.7S15 14 15 14M9 10h.01M15 10h.01" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="icon-facebook" viewBox="0 0 24 24">
+      <path d="M14.2 8.4h2.1V5.1c-.4-.1-1.3-.1-2.4-.1c-2.3 0-3.9 1.4-3.9 4v2.2H7.5v3.7H10V22h4v-7.1h2.9l.5-3.7H14V9.3c0-.7.2-.9 1.2-.9Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    </symbol>
+  </svg>
+
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
+
+  <div class="app-shell">
+    <aside class="hero-panel panel">
+      <div class="brand-line">
+        <div class="brand-mark">N</div>
+        <div>
+          <p class="eyebrow">Dark social messenger</p>
+          <h1>NeonTalk Social</h1>
+        </div>
+      </div>
+
+      <p class="hero-copy">
+        Mensajeria con cuentas, historial guardado, login visual tipo red social,
+        chat oscuro con colores fuertes, movimiento, sonidos y validaciones que si
+        muestran el error en pantalla.
+      </p>
+
+      <div class="hero-badges">
+        <span class="badge badge-green">Modo oscuro</span>
+        <span class="badge badge-blue">Historial</span>
+        <span class="badge badge-orange">Social login</span>
+      </div>
+
+      <div class="phone-preview">
+        <div class="phone-top">
+          <span class="status-dot"></span>
+          <span class="phone-title">Chat activo</span>
+          <span class="phone-time">22:18</span>
+        </div>
+        <div class="mini-message mini-left">Tu cuenta ya esta lista.</div>
+        <div class="mini-message mini-right">Perfecto, quiero color y sonido.</div>
+        <div class="mini-message mini-left">Listo. Historial guardado y modo oscuro.</div>
+        <div class="mini-actions">
+          <span class="mini-chip">Facebook</span>
+          <span class="mini-chip">Animado</span>
+          <span class="mini-chip">Seguro</span>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <article class="stat-card">
+          <strong>1 app</strong>
+          <span>HTML, CSS y JavaScript puro</span>
+        </article>
+        <article class="stat-card">
+          <strong>Cuenta x usuario</strong>
+          <span>Registro, inicio y cierre de sesion</span>
+        </article>
+        <article class="stat-card">
+          <strong>Mensajes vivos</strong>
+          <span>Colores, respuestas demo y sonido</span>
+        </article>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <section id="authScreen" class="screen auth-screen">
+        <div class="auth-card panel">
+          <div class="tab-row">
+            <button id="loginTabButton" class="tab-button active" type="button">Iniciar sesion</button>
+            <button id="registerTabButton" class="tab-button" type="button">Crear cuenta</button>
+          </div>
+
+          <form id="loginForm" class="auth-form">
+            <div class="field">
+              <label for="loginIdentifier">Correo o usuario</label>
+              <input id="loginIdentifier" name="identifier" type="text" autocomplete="username" placeholder="ejemplo@correo.com o usuario">
+            </div>
+            <div class="field">
+              <label for="loginPassword">Contrasena</label>
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Tu contrasena">
+            </div>
+            <p id="loginMessage" class="form-message" aria-live="polite"></p>
+            <button class="primary-button" type="submit">Entrar al chat</button>
+          </form>
+
+          <form id="registerForm" class="auth-form hidden">
+            <div class="field">
+              <label for="registerName">Nombre visible</label>
+              <input id="registerName" name="displayName" type="text" autocomplete="name" placeholder="Tu nombre">
+            </div>
+            <div class="field">
+              <label for="registerUsername">Usuario</label>
+              <input id="registerUsername" name="username" type="text" autocomplete="username" placeholder="usuario_unico">
+            </div>
+            <div class="field">
+              <label for="registerEmail">Correo</label>
+              <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="ejemplo@correo.com">
+            </div>
+            <div class="field">
+              <label for="registerPassword">Contrasena</label>
+              <input id="registerPassword" name="password" type="password" autocomplete="new-password" placeholder="Minimo 8 caracteres">
+            </div>
+            <div class="field">
+              <label for="registerConfirm">Confirmar contrasena</label>
+              <input id="registerConfirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repite la contrasena">
+            </div>
+            <p id="registerMessage" class="form-message" aria-live="polite"></p>
+            <button class="primary-button" type="submit">Crear cuenta</button>
+          </form>
+
+          <div class="social-separator">
+            <span></span>
+            <em>o entra con estilo social</em>
+            <span></span>
+          </div>
+
+          <button id="facebookDemoButton" class="facebook-button" type="button">
+            <svg class="icon"><use href="#icon-facebook"></use></svg>
+            <span>Continuar con Facebook</span>
+          </button>
+
+          <p class="helper-text">
+            Este acceso es visual y local para la demo. Si una cuenta ya usa contrasena,
+            te avisamos para que no se mezcle el tipo de login.
+          </p>
+        </div>
+
+        <div class="feature-card panel">
+          <h2>Lo que trae esta pagina</h2>
+          <ul class="feature-list">
+            <li>Cuenta por usuario con registro, login y cierre de sesion.</li>
+            <li>Historial persistente de mensajes por conversacion.</li>
+            <li>Chat con colores vivos, burbujas animadas y modo oscuro fijo.</li>
+            <li>Botones, formularios, iconos y respuestas demo con sonido.</li>
+            <li>Errores visibles en formulario y tambien como aviso flotante.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="chatScreen" class="screen chat-screen hidden">
+        <aside class="sidebar panel">
+          <div class="sidebar-header">
+            <div id="currentUserCard" class="user-card"></div>
+            <div class="sidebar-actions">
+              <button id="soundToggleButton" class="icon-button" type="button" title="Sonido">
+                <svg class="icon"><use href="#icon-volume"></use></svg>
+              </button>
+              <button id="logoutButton" class="icon-button" type="button" title="Cerrar sesion">
+                <svg class="icon"><use href="#icon-exit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <label class="search-box" for="contactSearch">
+            <svg class="icon"><use href="#icon-search"></use></svg>
+            <input id="contactSearch" type="text" placeholder="Buscar cuenta o chat">
+          </label>
+
+          <button id="startChatButton" class="secondary-button" type="button">
+            <svg class="icon"><use href="#icon-plus"></use></svg>
+            <span>Nuevo chat</span>
+          </button>
+
+          <div id="contactList" class="contact-list"></div>
+        </aside>
+
+        <section class="chat-stage panel">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-glow"></div>
+            <h2>Selecciona una conversacion</h2>
+            <p>
+              Crea otra cuenta o usa los perfiles demo para probar mensajes, colores,
+              historial y los estados animados del chat.
+            </p>
+          </div>
+
+          <div id="conversationView" class="conversation hidden">
+            <header id="chatHeader" class="chat-header"></header>
+            <div id="messageList" class="message-list"></div>
+            <div id="typingIndicator" class="typing-indicator hidden">Escribiendo...</div>
+            <form id="composerForm" class="composer">
+              <div class="composer-top">
+                <button class="composer-chip" data-quick="Hola, quiero probar el chat." type="button">Hola</button>
+                <button class="composer-chip" data-quick="Necesito ayuda con mi cuenta." type="button">Ayuda</button>
+                <button class="composer-chip" data-quick="Quiero ver los colores y animaciones." type="button">Diseno</button>
+              </div>
+              <textarea id="messageInput" rows="1" maxlength="420" placeholder="Escribe un mensaje..."></textarea>
+              <div class="composer-actions">
+                <button id="imageActionButton" class="icon-button" type="button" title="Insertar referencia visual">
+                  <svg class="icon"><use href="#icon-image"></use></svg>
+                </button>
+                <button id="emojiActionButton" class="icon-button" type="button" title="Insertar emoji">
+                  <svg class="icon"><use href="#icon-emoji"></use></svg>
+                </button>
+                <button id="sendButton" class="send-button" type="submit">
+                  <svg class="icon"><use href="#icon-send"></use></svg>
+                  <span>Enviar</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <aside class="detail-panel panel">
+          <div id="detailCard" class="detail-card"></div>
+
+          <div class="option-card">
+            <h3>Opciones</h3>
+            <button id="motionToggleButton" class="option-button" type="button">Movimiento: activo</button>
+            <button id="darkBadgeButton" class="option-button muted" type="button" disabled>Modo oscuro: fijo</button>
+            <p class="option-note">Enter envia. Shift + Enter crea otra linea.</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card panel">
+      <button id="modalCloseButton" class="modal-close" type="button" title="Cerrar">
+        <svg class="icon"><use href="#icon-close"></use></svg>
+      </button>
+      <h2 id="modalTitle">Modal</h2>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="smokeResults" class="smoke-results hidden" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
