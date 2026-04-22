@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1023">
+  <title>Rose Messenger</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="rose">
+  <svg class="icon-defs" aria-hidden="true" focusable="false">
+    <symbol id="icon-send" viewBox="0 0 24 24"><path d="M3 11.5L20 4l-5.2 16l-2.8-6.1z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-mic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm-5 0a5 5 0 0 0 10 0m-5 5v-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24"><path d="M4.5 6.5h15a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm0 11 4.5-4.5 3.5 3.5 3-3 4 4M8.5 10.3a1.1 1.1 0 1 0 0 .1Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M8 7l1.6-2h4.8L16 7h2.5A1.5 1.5 0 0 1 20 8.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5v-8A1.5 1.5 0 0 1 5.5 7ZM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M8 4.5h6l4 4v10A1.5 1.5 0 0 1 16.5 20h-9A1.5 1.5 0 0 1 6 18.5v-12A1.5 1.5 0 0 1 7.5 5Zm5.5 0V9H18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m4 20l4.2-.8L19 8.4L15.6 5L4.8 15.8zM13.8 6.8l3.4 3.4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5.5h6V7m-7 3v7m4-7v7m4-7v7M7 7l.8 11.2A1.7 1.7 0 0 0 9.5 19.8h5A1.7 1.7 0 0 0 16.2 18L17 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24"><path d="M12 12a3.8 3.8 0 1 0 0-7.6a3.8 3.8 0 0 0 0 7.6Zm-6 7.6a6.7 6.7 0 0 1 12 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-theme" viewBox="0 0 24 24"><path d="M12 4v2.2M12 17.8V20M4 12h2.2M17.8 12H20M6.4 6.4l1.6 1.6M16 16l1.6 1.6M17.6 6.4L16 8M8 16l-1.6 1.6M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-exit" viewBox="0 0 24 24"><path d="M14 7V5.5A1.5 1.5 0 0 0 12.5 4h-6A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h6A1.5 1.5 0 0 0 14 18.5V17m-1-5h7m0 0-2.8-2.8M20 12l-2.8 2.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+  </svg>
+
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-hero">
+      <p class="eyebrow">Full Screen Group Chat</p>
+      <h1>Rose Messenger</h1>
+      <p>Un chat grupal con pantalla completa, estilo Messenger, mensajes editables, audios, fotos, camara y documentos.</p>
+      <div class="hero-preview">
+        <div class="mini-message left">Ya entre al grupo.</div>
+        <div class="mini-message right">Perfecto, ya te puedo escribir.</div>
+        <div class="mini-message left">Manda audio, imagen o documento.</div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button id="loginTabButton" class="auth-tab active" type="button">Entrar</button>
+        <button id="registerTabButton" class="auth-tab" type="button">Crear cuenta</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label class="field">
+          <span>Correo o usuario</span>
+          <input name="identifier" type="text" required>
+        </label>
+        <label class="field">
+          <span>Contrasena</span>
+          <input name="password" type="password" required>
+        </label>
+        <p id="loginMessage" class="form-message"></p>
+        <button class="primary-button" type="submit">Entrar al grupo</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <label class="field">
+          <span>Nombre</span>
+          <input name="displayName" type="text" required>
+        </label>
+        <label class="field">
+          <span>Usuario</span>
+          <input name="username" type="text" required>
+        </label>
+        <label class="field">
+          <span>Correo</span>
+          <input name="email" type="email" required>
+        </label>
+        <label class="field">
+          <span>Contrasena</span>
+          <input name="password" type="password" required>
+        </label>
+        <p id="registerMessage" class="form-message"></p>
+        <button class="primary-button" type="submit">Crear cuenta</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand-block">
+        <div class="brand-mark">R</div>
+        <div>
+          <p class="eyebrow">Group Chat</p>
+          <h2>Rose Messenger</h2>
+        </div>
+      </div>
+
+      <div id="profileCard" class="profile-card"></div>
+
+      <div class="sidebar-actions">
+        <button id="themeButton" class="soft-button" type="button"><svg class="icon"><use href="#icon-theme"></use></svg><span>Tema</span></button>
+        <button id="logoutButton" class="soft-button danger" type="button"><svg class="icon"><use href="#icon-exit"></use></svg><span>Salir</span></button>
+      </div>
+
+      <div class="upload-card">
+        <h3>Foto de perfil</h3>
+        <label class="soft-button file-button">
+          <input id="avatarInput" type="file" accept="image/*" hidden>
+          <svg class="icon"><use href="#icon-user"></use></svg>
+          <span>Subir foto</span>
+        </label>
+        <p id="avatarMessage" class="form-message"></p>
+      </div>
+
+      <div class="members-card">
+        <div class="card-top">
+          <h3>Personas en el grupo</h3>
+          <span id="memberCount" class="pill">0</span>
+        </div>
+        <div id="membersList" class="members-list"></div>
+      </div>
+    </aside>
+
+    <main class="chat-stage">
+      <header id="groupHeader" class="group-header"></header>
+
+      <section id="messageList" class="message-list"></section>
+
+      <div id="editingBanner" class="editing-banner hidden">
+        <div>
+          <strong>Editando mensaje</strong>
+          <span id="editingText"></span>
+        </div>
+        <button id="cancelEditButton" class="tag-button" type="button">Cancelar</button>
+      </div>
+
+      <div id="uploadBanner" class="upload-banner hidden"></div>
+      <div id="recordingStatus" class="recording-status hidden"></div>
+
+      <form id="composerForm" class="composer">
+        <textarea id="messageInput" rows="1" maxlength="500" placeholder="Escribe al grupo..."></textarea>
+        <div class="composer-bar">
+          <div class="attach-row">
+            <label class="icon-button" title="Compartir foto">
+              <input id="imageInput" type="file" accept="image/*" hidden>
+              <svg class="icon"><use href="#icon-image"></use></svg>
+            </label>
+            <label class="icon-button" title="Tomar foto o video rapido">
+              <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+              <svg class="icon"><use href="#icon-camera"></use></svg>
+            </label>
+            <label class="icon-button" title="Enviar documento">
+              <input id="documentInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar" hidden>
+              <svg class="icon"><use href="#icon-file"></use></svg>
+            </label>
+            <button id="recordButton" class="icon-button" type="button" title="Grabar audio">
+              <svg class="icon"><use href="#icon-mic"></use></svg>
+            </button>
+          </div>
+          <button id="sendButton" class="primary-button send-button" type="submit">
+            <svg class="icon"><use href="#icon-send"></use></svg>
+            <span>Enviar</span>
+          </button>
+        </div>
+      </form>
+    </main>
+  </section>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
