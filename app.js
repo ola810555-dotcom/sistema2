@@ -1,5 +1,10 @@
 (function () {
-  const TOKEN_KEY = "rose_messenger_token_v1";
+  const TOKEN_KEY = "rose_messenger_token_v2";
+  const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:5080" : "";
+  const EMOJI_PACK = ["😀", "😂", "😍", "🥹", "🔥", "💖", "✨", "👍", "🎵", "😎", "🤍", "🎀"];
+  const LETTERS_ONLY_REGEX = /^[\p{L} ]{2,80}$/u;
+  const USERNAME_REGEX = /^[a-z][a-z0-9._-]{2,23}$/;
+
   const state = {
     token: window.localStorage.getItem(TOKEN_KEY) || "",
     authMode: "login",
@@ -13,15 +18,21 @@
     mediaStream: null,
     mediaChunks: [],
     recordingStartedAt: 0,
-    recordingBusy: false
+    recordingBusy: false,
+    pickerOpen: false
   };
+
   const dom = {};
 
   document.addEventListener("DOMContentLoaded", init);
 
   function init() {
     cacheDom();
+    renderEmojiPack();
+    renderStickerPack([]);
     bindEvents();
+    applyRestrictedInputRules();
+    renderStaticHints();
     bootstrapSession();
     render();
   }
@@ -36,11 +47,17 @@
     dom.registerForm = document.getElementById("registerForm");
     dom.loginMessage = document.getElementById("loginMessage");
     dom.registerMessage = document.getElementById("registerMessage");
+    dom.serverHint = document.getElementById("serverHint");
     dom.profileCard = document.getElementById("profileCard");
     dom.themeButton = document.getElementById("themeButton");
     dom.logoutButton = document.getElementById("logoutButton");
     dom.avatarInput = document.getElementById("avatarInput");
     dom.avatarMessage = document.getElementById("avatarMessage");
+    dom.profileForm = document.getElementById("profileForm");
+    dom.profileNameInput = document.getElementById("profileNameInput");
+    dom.profileBioInput = document.getElementById("profileBioInput");
+    dom.profileMessage = document.getElementById("profileMessage");
+    dom.deleteAccountButton = document.getElementById("deleteAccountButton");
     dom.memberCount = document.getElementById("memberCount");
     dom.membersList = document.getElementById("membersList");
     dom.groupHeader = document.getElementById("groupHeader");
@@ -50,6 +67,11 @@
     dom.cancelEditButton = document.getElementById("cancelEditButton");
     dom.uploadBanner = document.getElementById("uploadBanner");
     dom.recordingStatus = document.getElementById("recordingStatus");
+    dom.pickerTray = document.getElementById("pickerTray");
+    dom.emojiPanel = document.getElementById("emojiPanel");
+    dom.stickerPanel = document.getElementById("stickerPanel");
+    dom.emojiButton = document.getElementById("emojiButton");
+    dom.stickerButton = document.getElementById("stickerButton");
     dom.composerForm = document.getElementById("composerForm");
     dom.messageInput = document.getElementById("messageInput");
     dom.imageInput = document.getElementById("imageInput");
@@ -76,15 +98,16 @@
       event.preventDefault();
       clearMessage(dom.loginMessage);
       try {
+        const values = formValues(dom.loginForm);
         const payload = await apiFetch("/api/auth/login", {
           method: "POST",
           body: {
-            identifier: dom.loginForm.identifier.value,
-            password: dom.loginForm.password.value
+            identifier: values.identifier,
+            password: values.password
           }
         });
         dom.loginForm.reset();
-        handleAuthSuccess(payload);
+        await handleAuthSuccess(payload);
       } catch (error) {
         setMessage(dom.loginMessage, error.message, "error");
       }
@@ -94,17 +117,19 @@
       event.preventDefault();
       clearMessage(dom.registerMessage);
       try {
+        const values = formValues(dom.registerForm);
+        validateRegistration(values);
         const payload = await apiFetch("/api/auth/register", {
           method: "POST",
           body: {
-            displayName: dom.registerForm.displayName.value,
-            username: dom.registerForm.username.value,
-            email: dom.registerForm.email.value,
-            password: dom.registerForm.password.value
+            displayName: values.displayName,
+            username: values.username.toLowerCase(),
+            email: values.email,
+            password: values.password
           }
         });
         dom.registerForm.reset();
-        handleAuthSuccess(payload);
+        await handleAuthSuccess(payload);
       } catch (error) {
         setMessage(dom.registerMessage, error.message, "error");
       }
@@ -136,6 +161,45 @@
       }
     });
 
+    dom.profileForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      clearMessage(dom.profileMessage);
+      try {
+        const displayName = sanitizeLetters(dom.profileNameInput.value);
+        if (!LETTERS_ONLY_REGEX.test(displayName)) {
+          throw new Error("El nombre visible solo admite letras y espacios.");
+        }
+        const me = getMe();
+        const updated = await apiFetch("/api/profile", {
+          method: "PATCH",
+          body: {
+            displayName: displayName,
+            bio: (dom.profileBioInput.value || "").trim(),
+            theme: me && me.theme === "light" ? "light" : "dark"
+          }
+        });
+        applySelfUpdate(updated);
+        setMessage(dom.profileMessage, "Perfil guardado.", "success");
+        showToast("Perfil actualizado.", "success");
+        await refreshEverything();
+      } catch (error) {
+        setMessage(dom.profileMessage, error.message, "error");
+      }
+    });
+
+    dom.deleteAccountButton.addEventListener("click", async function () {
+      if (!window.confirm("Tu cuenta y tus mensajes se eliminaran. Quieres seguir?")) {
+        return;
+      }
+      try {
+        await apiFetch("/api/profile", { method: "DELETE" });
+        clearSession(true);
+        showToast("Tu cuenta fue eliminada.", "success");
+      } catch (error) {
+        showToast(error.message, "error");
+      }
+    });
+
     dom.composerForm.addEventListener("submit", async function (event) {
       event.preventDefault();
       await sendTextMessage();
@@ -153,6 +217,31 @@
       state.editingMessageId = null;
       dom.messageInput.value = "";
       renderComposerState();
+      autoResizeComposer();
+    });
+
+    dom.emojiButton.addEventListener("click", function () {
+      togglePicker();
+    });
+
+    dom.stickerButton.addEventListener("click", function () {
+      togglePicker();
+    });
+
+    dom.emojiPanel.addEventListener("click", function (event) {
+      const chip = event.target.closest("[data-emoji]");
+      if (!chip) {
+        return;
+      }
+      insertAtCursor(chip.getAttribute("data-emoji") || "");
+    });
+
+    dom.stickerPanel.addEventListener("click", async function (event) {
+      const chip = event.target.closest("[data-sticker-code]");
+      if (!chip) {
+        return;
+      }
+      await sendSticker(chip.getAttribute("data-sticker-code"));
     });
 
     dom.messageList.addEventListener("click", async function (event) {
@@ -163,7 +252,10 @@
 
       const messageId = Number(action.getAttribute("data-message-id"));
       const type = action.getAttribute("data-message-action");
-      const message = state.conversation && state.conversation.messages.find(function (item) { return item.id === messageId; });
+      const message = state.conversation && state.conversation.messages.find(function (item) {
+        return item.id === messageId;
+      });
+
       if (!message) {
         return;
       }
@@ -182,6 +274,7 @@
           await apiFetch("/api/messages/" + message.id, { method: "DELETE" });
           state.editingMessageId = null;
           dom.messageInput.value = "";
+          autoResizeComposer();
           showToast("Mensaje eliminado.", "success");
           await refreshEverything();
         } catch (error) {
@@ -189,6 +282,18 @@
         }
       }
     });
+
+    dom.messageList.addEventListener("play", function (event) {
+      const active = event.target;
+      if (!active || active.tagName !== "AUDIO") {
+        return;
+      }
+      dom.messageList.querySelectorAll("audio").forEach(function (player) {
+        if (player !== active) {
+          player.pause();
+        }
+      });
+    }, true);
 
     dom.imageInput.addEventListener("change", function () {
       uploadSharedFile(dom.imageInput.files && dom.imageInput.files[0]);
@@ -209,6 +314,55 @@
         startRecording();
       }
     });
+  }
+
+  function applyRestrictedInputRules() {
+    document.querySelectorAll("[data-only='letters']").forEach(function (input) {
+      input.addEventListener("input", function () {
+        input.value = sanitizeLetters(input.value);
+      });
+    });
+
+    document.querySelectorAll("[data-only='numbers']").forEach(function (input) {
+      input.addEventListener("input", function () {
+        input.value = String(input.value || "").replace(/[^\d]/g, "");
+      });
+    });
+  }
+
+  function renderStaticHints() {
+    if (window.location.protocol === "file:") {
+      dom.serverHint.textContent = "Modo archivo: deja corriendo start-server.ps1 para poder crear cuentas e iniciar sesion.";
+      return;
+    }
+
+    dom.serverHint.textContent = "Servidor conectado. Tu cuenta se guardara en la base local.";
+  }
+
+  function formValues(form) {
+    const data = new FormData(form);
+    return Object.fromEntries(Array.from(data.entries()).map(function (entry) {
+      return [entry[0], String(entry[1] || "").trim()];
+    }));
+  }
+
+  function validateRegistration(values) {
+    const displayName = sanitizeLetters(values.displayName || "");
+    if (!LETTERS_ONLY_REGEX.test(displayName)) {
+      throw new Error("El nombre solo admite letras y espacios.");
+    }
+
+    if (!USERNAME_REGEX.test((values.username || "").toLowerCase())) {
+      throw new Error("El usuario debe empezar con letra y solo admite minusculas, numeros, punto, guion o guion bajo.");
+    }
+
+    if (!String(values.email || "").includes("@")) {
+      throw new Error("Ingresa un correo valido.");
+    }
+
+    if (String(values.password || "").length < 8) {
+      throw new Error("La contrasena debe tener al menos 8 caracteres.");
+    }
   }
 
   async function bootstrapSession() {
@@ -232,6 +386,7 @@
     state.groupId = bootstrap && bootstrap.conversations && bootstrap.conversations[0]
       ? bootstrap.conversations[0].id
       : null;
+    renderStickerPack(bootstrap && bootstrap.stickers ? bootstrap.stickers : []);
     render();
   }
 
@@ -241,12 +396,9 @@
       renderConversation();
       return;
     }
-    try {
-      state.conversation = await apiFetch("/api/conversations/" + state.groupId);
-      renderConversation();
-    } catch (error) {
-      showToast(error.message, "error");
-    }
+
+    state.conversation = await apiFetch("/api/conversations/" + state.groupId);
+    renderConversation();
   }
 
   async function refreshEverything() {
@@ -255,22 +407,23 @@
     await loadConversation();
   }
 
-  function handleAuthSuccess(payload) {
+  async function handleAuthSuccess(payload) {
     state.token = payload.token;
     window.localStorage.setItem(TOKEN_KEY, state.token);
     state.editingMessageId = null;
     dom.messageInput.value = "";
     applyBootstrap(payload.bootstrap);
-    loadConversation();
+    await loadConversation();
     startPolling();
     showToast("Bienvenido a Rose Messenger.", "success");
   }
 
   async function sendTextMessage() {
-    const text = dom.messageInput.value.trim();
+    const text = (dom.messageInput.value || "").trim();
     if (!state.groupId) {
       return;
     }
+
     if (!text && !state.editingMessageId) {
       showToast("Escribe algo antes de enviar.", "error");
       return;
@@ -288,11 +441,11 @@
           method: "POST",
           body: {
             conversationId: state.groupId,
-            contactId: null,
             type: "text",
             text: dom.messageInput.value,
             mediaUrl: null,
-            durationSeconds: null
+            durationSeconds: null,
+            stickerCode: null
           }
         });
       }
@@ -305,10 +458,34 @@
     }
   }
 
+  async function sendSticker(stickerCode) {
+    if (!state.groupId || !stickerCode) {
+      return;
+    }
+    try {
+      await apiFetch("/api/messages", {
+        method: "POST",
+        body: {
+          conversationId: state.groupId,
+          type: "sticker",
+          text: "",
+          mediaUrl: null,
+          durationSeconds: null,
+          stickerCode: stickerCode
+        }
+      });
+      showToast("Sticker enviado.", "success");
+      await refreshEverything();
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  }
+
   async function uploadSharedFile(file) {
     if (!file || !state.groupId) {
       return;
     }
+
     setBanner(dom.uploadBanner, "Subiendo " + file.name + "...");
     try {
       const formData = new FormData();
@@ -322,11 +499,11 @@
         method: "POST",
         body: {
           conversationId: state.groupId,
-          contactId: null,
           type: uploaded.type,
           text: uploaded.fileName,
           mediaUrl: uploaded.url,
-          durationSeconds: null
+          durationSeconds: null,
+          stickerCode: null
         }
       });
       showToast("Archivo compartido.", "success");
@@ -346,18 +523,20 @@
     if (!me) {
       return;
     }
+
     try {
-      const nextTheme = me.theme === "light" ? "rose" : "light";
+      const nextTheme = me.theme === "light" ? "dark" : "light";
       const updated = await apiFetch("/api/profile", {
         method: "PATCH",
         body: {
           displayName: me.displayName,
           bio: me.bio || "",
-          theme: nextTheme === "rose" ? "dark" : "light"
+          theme: nextTheme
         }
       });
       applySelfUpdate(updated);
       showToast("Tema actualizado.", "success");
+      await refreshEverything();
     } catch (error) {
       showToast(error.message, "error");
     }
@@ -368,6 +547,7 @@
       showToast("Tu navegador no soporta audios.", "error");
       return;
     }
+
     try {
       state.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       state.mediaChunks = [];
@@ -391,7 +571,9 @@
       state.mediaRecorder.stop();
     }
     if (state.mediaStream) {
-      state.mediaStream.getTracks().forEach(function (track) { track.stop(); });
+      state.mediaStream.getTracks().forEach(function (track) {
+        track.stop();
+      });
       state.mediaStream = null;
     }
     if (!silent && !state.recordingBusy) {
@@ -404,6 +586,7 @@
       clearBanner(dom.recordingStatus);
       return;
     }
+
     state.recordingBusy = true;
     renderRecordingStatus("Subiendo audio...");
     try {
@@ -420,11 +603,11 @@
         method: "POST",
         body: {
           conversationId: state.groupId,
-          contactId: null,
           type: "audio",
           text: "Audio",
           mediaUrl: uploaded.url,
-          durationSeconds: uploaded.durationSeconds
+          durationSeconds: uploaded.durationSeconds,
+          stickerCode: null
         }
       });
       showToast("Audio enviado.", "success");
@@ -446,6 +629,7 @@
     renderProfile();
     renderMembers();
     renderConversation();
+    renderComposerState();
   }
 
   function renderAuth() {
@@ -462,10 +646,18 @@
       dom.profileCard.innerHTML = "";
       return;
     }
+
     dom.body.setAttribute("data-theme", me.theme === "light" ? "light" : "rose");
     dom.profileCard.innerHTML =
       avatarMarkup(me, false) +
       "<div><strong>" + escapeHtml(me.displayName) + "</strong><div class=\"profile-meta\">@" + escapeHtml(me.username) + "</div></div>";
+
+    if (document.activeElement !== dom.profileNameInput) {
+      dom.profileNameInput.value = me.displayName || "";
+    }
+    if (document.activeElement !== dom.profileBioInput) {
+      dom.profileBioInput.value = me.bio || "";
+    }
   }
 
   function renderMembers() {
@@ -473,6 +665,7 @@
     const contacts = getMembers();
     const everyone = me ? [me].concat(contacts) : contacts;
     dom.memberCount.textContent = String(everyone.length);
+
     if (!everyone.length) {
       dom.membersList.innerHTML = "<div class=\"member-row\"><div class=\"member-meta\">Todavia no hay personas en el grupo.</div></div>";
       return;
@@ -500,27 +693,29 @@
       "<span class=\"pill\">" + state.conversation.messages.length + " mensajes</span>";
 
     if (!state.conversation.messages.length) {
-      dom.messageList.innerHTML = "<div class=\"empty-state\"><h3>El grupo esta listo</h3><p>Escribe el primer mensaje, manda una foto o sube un documento.</p></div>";
-    } else {
-      const me = getMe();
-      dom.messageList.innerHTML = state.conversation.messages.map(function (message) {
-        const self = me && message.senderId === me.id;
-        const deleted = Boolean(message.deletedAt);
-        const body = renderMessageBody(message, deleted);
-        const note = message.editedAt && !deleted ? "<div class=\"message-subtle\">Editado</div>" : "";
-        const actions = !deleted && (message.canEdit || message.canDelete)
-          ? "<div class=\"message-actions\">" +
-            (message.canEdit ? "<button class=\"message-action\" data-message-action=\"edit\" data-message-id=\"" + message.id + "\" type=\"button\">Editar</button>" : "") +
-            (message.canDelete ? "<button class=\"message-action\" data-message-action=\"delete\" data-message-id=\"" + message.id + "\" type=\"button\">Borrar</button>" : "") +
-            "</div>"
-          : "";
-        return "<div class=\"message-row " + (self ? "self" : "other") + "\"><div class=\"message-card\"><div class=\"message-top\"><strong>" +
-          escapeHtml(self ? "Tu" : message.senderName) + "</strong><span class=\"message-subtle\">" +
-          escapeHtml(formatClock(message.createdAt)) + "</span></div>" + body + note + actions + "</div></div>";
-      }).join("");
-      dom.messageList.scrollTop = dom.messageList.scrollHeight;
+      dom.messageList.innerHTML = "<div class=\"empty-state\"><h3>El grupo esta listo</h3><p>Escribe el primer mensaje, manda una foto, audio, sticker o documento.</p></div>";
+      renderComposerState();
+      return;
     }
 
+    const me = getMe();
+    dom.messageList.innerHTML = state.conversation.messages.map(function (message) {
+      const self = me && message.senderId === me.id;
+      const deleted = Boolean(message.deletedAt);
+      const body = renderMessageBody(message, deleted);
+      const note = message.editedAt && !deleted ? "<div class=\"message-subtle\">Editado</div>" : "";
+      const actions = !deleted && (message.canEdit || message.canDelete)
+        ? "<div class=\"message-actions\">" +
+          (message.canEdit ? "<button class=\"message-action\" data-message-action=\"edit\" data-message-id=\"" + message.id + "\" type=\"button\">Editar</button>" : "") +
+          (message.canDelete ? "<button class=\"message-action\" data-message-action=\"delete\" data-message-id=\"" + message.id + "\" type=\"button\">Borrar</button>" : "") +
+          "</div>"
+        : "";
+      return "<div class=\"message-row " + (self ? "self" : "other") + "\"><div class=\"message-card\"><div class=\"message-top\"><strong>" +
+        escapeHtml(self ? "Tu" : message.senderName) + "</strong><span class=\"message-subtle\">" +
+        escapeHtml(formatClock(message.createdAt)) + "</span></div>" + body + note + actions + "</div></div>";
+    }).join("");
+
+    dom.messageList.scrollTop = dom.messageList.scrollHeight;
     renderComposerState();
   }
 
@@ -528,31 +723,45 @@
     if (deleted) {
       return "<div class=\"message-body\"><em>Mensaje eliminado</em></div>";
     }
+
     if (message.type === "audio") {
-      return "<div class=\"message-body\"><audio class=\"audio-player\" controls src=\"" + escapeHtml(message.mediaUrl || "") + "\"></audio></div>";
+      return "<div class=\"message-body\"><audio class=\"audio-player\" controls src=\"" + escapeHtml(resolveMediaUrl(message.mediaUrl || "")) + "\"></audio></div>";
     }
+
     if (message.type === "image") {
-      return "<div class=\"message-body\"><div>" + escapeHtml(message.text || "Imagen") + "</div><img src=\"" + escapeHtml(message.mediaUrl || "") + "\" alt=\"imagen\"></div>";
+      return "<div class=\"message-body\"><div>" + escapeHtml(message.text || "Imagen") + "</div><img src=\"" + escapeHtml(resolveMediaUrl(message.mediaUrl || "")) + "\" alt=\"imagen\"></div>";
     }
+
     if (message.type === "file") {
-      return "<div class=\"message-body\"><div>" + escapeHtml(message.text || "Documento") + "</div><a class=\"message-link\" href=\"" + escapeHtml(message.mediaUrl || "") + "\" target=\"_blank\" rel=\"noopener\">Abrir o descargar archivo</a></div>";
+      return "<div class=\"message-body\"><div>" + escapeHtml(message.text || "Documento") + "</div><a class=\"message-link\" href=\"" + escapeHtml(resolveMediaUrl(message.mediaUrl || "")) + "\" target=\"_blank\" rel=\"noopener\">Abrir o descargar archivo</a></div>";
     }
-    return "<div class=\"message-body\">" + escapeHtml(message.text).replace(/\n/g, "<br>") + "</div>";
+
+    if (message.type === "sticker") {
+      return "<div class=\"message-body sticker-body\"><img src=\"" + escapeHtml(resolveMediaUrl(message.mediaUrl || "")) + "\" alt=\"" + escapeHtml(message.text || "Sticker") + "\"></div>";
+    }
+
+    return "<div class=\"message-body\">" + escapeHtml(message.text || "").replace(/\n/g, "<br>") + "</div>";
   }
 
   function renderComposerState() {
     if (state.editingMessageId && state.conversation) {
-      const message = state.conversation.messages.find(function (item) { return item.id === state.editingMessageId; });
+      const message = state.conversation.messages.find(function (item) {
+        return item.id === state.editingMessageId;
+      });
       if (message) {
         dom.editingBanner.classList.remove("hidden");
         dom.editingText.textContent = truncate(message.text, 90);
         dom.sendButtonLabel.textContent = "Guardar";
-        return;
       }
+    } else {
+      dom.editingBanner.classList.add("hidden");
+      dom.editingText.textContent = "";
+      dom.sendButtonLabel.textContent = "Enviar";
     }
-    dom.editingBanner.classList.add("hidden");
-    dom.editingText.textContent = "";
-    dom.sendButtonLabel.textContent = "Enviar";
+
+    dom.pickerTray.classList.toggle("hidden", !state.pickerOpen);
+    dom.emojiButton.classList.toggle("active", state.pickerOpen);
+    dom.stickerButton.classList.toggle("active", state.pickerOpen);
   }
 
   function renderRecordingStatus(text) {
@@ -561,8 +770,37 @@
       dom.recordButton.classList.remove("active");
       return;
     }
+
     setBanner(dom.recordingStatus, text);
     dom.recordButton.classList.add("active");
+  }
+
+  function renderEmojiPack() {
+    dom.emojiPanel.innerHTML = EMOJI_PACK.map(function (emoji) {
+      return "<button class=\"emoji-chip\" data-emoji=\"" + escapeHtml(emoji) + "\" type=\"button\">" + escapeHtml(emoji) + "</button>";
+    }).join("");
+  }
+
+  function renderStickerPack(stickers) {
+    dom.stickerPanel.innerHTML = (stickers || []).map(function (sticker) {
+      return "<button class=\"sticker-chip\" data-sticker-code=\"" + escapeHtml(sticker.code) + "\" type=\"button\" title=\"" + escapeHtml(sticker.label) + "\"><img src=\"" + escapeHtml(resolveMediaUrl(sticker.url)) + "\" alt=\"" + escapeHtml(sticker.label) + "\"></button>";
+    }).join("");
+  }
+
+  function togglePicker(forceOpen) {
+    state.pickerOpen = typeof forceOpen === "boolean" ? forceOpen : !state.pickerOpen;
+    renderComposerState();
+  }
+
+  function insertAtCursor(text) {
+    const start = dom.messageInput.selectionStart || 0;
+    const end = dom.messageInput.selectionEnd || 0;
+    const current = dom.messageInput.value || "";
+    dom.messageInput.value = current.slice(0, start) + text + current.slice(end);
+    dom.messageInput.focus();
+    const nextPosition = start + text.length;
+    dom.messageInput.setSelectionRange(nextPosition, nextPosition);
+    autoResizeComposer();
   }
 
   function setBanner(node, text) {
@@ -612,6 +850,7 @@
     state.conversation = null;
     state.groupId = null;
     state.editingMessageId = null;
+    state.pickerOpen = false;
     stopPolling();
     stopRecording(true);
     window.localStorage.removeItem(TOKEN_KEY);
@@ -635,19 +874,44 @@
     if (state.token) {
       headers.Authorization = "Bearer " + state.token;
     }
-    const response = await fetch(url, {
-      method: config.method || "GET",
-      headers: headers,
-      body: config.isFormData ? config.body : (config.body ? JSON.stringify(config.body) : undefined)
+
+    let response;
+    try {
+      response = await fetch(resolveApiUrl(url), {
+        method: config.method || "GET",
+        headers: headers,
+        body: config.isFormData ? config.body : (config.body ? JSON.stringify(config.body) : undefined)
+      });
+    } catch (error) {
+      throw new Error("No pude conectar con el servidor. Ejecuta start-server.ps1 y luego vuelve a intentar.");
+    }
+
+    const data = await response.json().catch(function () {
+      return {};
     });
-    const data = await response.json().catch(function () { return {}; });
+
     if (!response.ok) {
       if (response.status === 401) {
         clearSession(true);
       }
       throw new Error(data.error || "Error en la solicitud.");
     }
+
     return data;
+  }
+
+  function resolveApiUrl(url) {
+    return API_BASE ? API_BASE + url : url;
+  }
+
+  function resolveMediaUrl(url) {
+    if (!url) {
+      return "";
+    }
+    if (/^https?:\/\//i.test(url)) {
+      return url;
+    }
+    return API_BASE ? API_BASE + url : url;
   }
 
   function getMe() {
@@ -667,7 +931,7 @@
     const className = small ? "avatar small" : "avatar";
     const initials = firstLetters(entity.displayName || entity.username || "RS");
     if (entity.avatarUrl) {
-      return "<div class=\"" + className + "\"><img src=\"" + escapeHtml(entity.avatarUrl) + "\" alt=\"avatar\"></div>";
+      return "<div class=\"" + className + "\"><img src=\"" + escapeHtml(resolveMediaUrl(entity.avatarUrl)) + "\" alt=\"avatar\"></div>";
     }
     return "<div class=\"" + className + "\">" + escapeHtml(initials) + "</div>";
   }
@@ -677,7 +941,9 @@
     toast.className = "toast" + (type ? " " + type : "");
     toast.textContent = message;
     dom.toastStack.appendChild(toast);
-    window.setTimeout(function () { toast.remove(); }, 3600);
+    window.setTimeout(function () {
+      toast.remove();
+    }, 3600);
   }
 
   function setMessage(node, text, type) {
@@ -690,13 +956,22 @@
     node.className = "form-message";
   }
 
+  function sanitizeLetters(value) {
+    return String(value || "")
+      .replace(/[^\p{L}\s]/gu, "")
+      .replace(/\s+/g, " ")
+      .trimStart();
+  }
+
   function firstLetters(value) {
     return String(value || "")
       .trim()
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
-      .map(function (part) { return part.charAt(0).toUpperCase(); })
+      .map(function (part) {
+        return part.charAt(0).toUpperCase();
+      })
       .join("") || "RS";
   }
 

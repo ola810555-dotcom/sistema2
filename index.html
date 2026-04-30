@@ -17,6 +17,8 @@
     <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m4 20l4.2-.8L19 8.4L15.6 5L4.8 15.8zM13.8 6.8l3.4 3.4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
     <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5.5h6V7m-7 3v7m4-7v7m4-7v7M7 7l.8 11.2A1.7 1.7 0 0 0 9.5 19.8h5A1.7 1.7 0 0 0 16.2 18L17 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
     <symbol id="icon-user" viewBox="0 0 24 24"><path d="M12 12a3.8 3.8 0 1 0 0-7.6a3.8 3.8 0 0 0 0 7.6Zm-6 7.6a6.7 6.7 0 0 1 12 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-smile" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18Zm-3.4-9.2a4.4 4.4 0 0 0 6.8 0M9 9.4h.1m5.8 0h.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+    <symbol id="icon-sticker" viewBox="0 0 24 24"><path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v8.2l-4.7 5.3H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5Zm8.8 15V15a1 1 0 0 1 1-1h3.7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
     <symbol id="icon-theme" viewBox="0 0 24 24"><path d="M12 4v2.2M12 17.8V20M4 12h2.2M17.8 12H20M6.4 6.4l1.6 1.6M16 16l1.6 1.6M17.6 6.4L16 8M8 16l-1.6 1.6M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
     <symbol id="icon-exit" viewBox="0 0 24 24"><path d="M14 7V5.5A1.5 1.5 0 0 0 12.5 4h-6A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h6A1.5 1.5 0 0 0 14 18.5V17m-1-5h7m0 0-2.8-2.8M20 12l-2.8 2.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
   </svg>
@@ -55,20 +57,21 @@
       <form id="registerForm" class="auth-form hidden">
         <label class="field">
           <span>Nombre</span>
-          <input name="displayName" type="text" required>
+          <input id="registerDisplayNameInput" name="displayName" type="text" maxlength="80" data-only="letters" inputmode="text" autocomplete="name" required>
         </label>
         <label class="field">
           <span>Usuario</span>
-          <input name="username" type="text" required>
+          <input id="registerUsernameInput" name="username" type="text" maxlength="24" autocomplete="username" required>
         </label>
         <label class="field">
           <span>Correo</span>
-          <input name="email" type="email" required>
+          <input id="registerEmailInput" name="email" type="email" autocomplete="email" required>
         </label>
         <label class="field">
           <span>Contrasena</span>
-          <input name="password" type="password" required>
+          <input id="registerPasswordInput" name="password" type="password" minlength="8" autocomplete="new-password" required>
         </label>
+        <p id="serverHint" class="server-hint"></p>
         <p id="registerMessage" class="form-message"></p>
         <button class="primary-button" type="submit">Crear cuenta</button>
       </form>
@@ -102,6 +105,21 @@
         <p id="avatarMessage" class="form-message"></p>
       </div>
 
+      <form id="profileForm" class="upload-card settings-card">
+        <h3>Ajustes</h3>
+        <label class="field compact">
+          <span>Nombre visible</span>
+          <input id="profileNameInput" name="displayName" type="text" maxlength="80" data-only="letters" inputmode="text" required>
+        </label>
+        <label class="field compact">
+          <span>Bio</span>
+          <textarea id="profileBioInput" name="bio" rows="3" maxlength="160" placeholder="Escribe algo bonito para tu perfil"></textarea>
+        </label>
+        <p id="profileMessage" class="form-message"></p>
+        <button class="soft-button" type="submit">Guardar perfil</button>
+        <button id="deleteAccountButton" class="soft-button danger" type="button">Eliminar cuenta</button>
+      </form>
+
       <div class="members-card">
         <div class="card-top">
           <h3>Personas en el grupo</h3>
@@ -127,10 +145,27 @@
       <div id="uploadBanner" class="upload-banner hidden"></div>
       <div id="recordingStatus" class="recording-status hidden"></div>
 
+      <div id="pickerTray" class="picker-tray hidden">
+        <div class="picker-section">
+          <div class="picker-title">Emojis</div>
+          <div id="emojiPanel" class="emoji-grid"></div>
+        </div>
+        <div class="picker-section">
+          <div class="picker-title">Stickers</div>
+          <div id="stickerPanel" class="sticker-grid"></div>
+        </div>
+      </div>
+
       <form id="composerForm" class="composer">
         <textarea id="messageInput" rows="1" maxlength="500" placeholder="Escribe al grupo..."></textarea>
         <div class="composer-bar">
           <div class="attach-row">
+            <button id="emojiButton" class="icon-button" type="button" title="Agregar emoji">
+              <svg class="icon"><use href="#icon-smile"></use></svg>
+            </button>
+            <button id="stickerButton" class="icon-button" type="button" title="Enviar sticker">
+              <svg class="icon"><use href="#icon-sticker"></use></svg>
+            </button>
             <label class="icon-button" title="Compartir foto">
               <input id="imageInput" type="file" accept="image/*" hidden>
               <svg class="icon"><use href="#icon-image"></use></svg>

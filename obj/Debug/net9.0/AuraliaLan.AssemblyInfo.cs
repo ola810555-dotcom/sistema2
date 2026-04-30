@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AuraliaLan")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+871040651e59e7733aa4730c9fd45b44a59050bb")]
 [assembly: System.Reflection.AssemblyProductAttribute("AuraliaLan")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AuraliaLan")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
